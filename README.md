@@ -23,9 +23,9 @@ No ads. No account. No internet access.
 
 ## Why I made this
 
-I wanted a simple timer for skipping rope: one minute on, one minute off, with a chime at each change. The apps I found were clunky, full of ads, or wanted me to pay or sign up.
+I wanted a simple interval timer: one that moves through work and rest on its own and chimes at every change, so I never have to touch my phone mid-workout. Everything I tried was clunky, low quality, or full of ads, upsells and account sign-ups.
 
-So I made my own. It does one job, it's free, and it stays out of your way.
+So I made my own with Claude Opus 5.6. It's simple, modern, polished and completely free.
 
 ## How it works
 
