@@ -1,0 +1,6 @@
+build/
+*.apk
+*.idsig
+# The signing key. Never commit it.
+*.jks
+*.keystore

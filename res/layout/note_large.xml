@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/name" style="@style/Note.Bold" android:textSize="20sp"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="60dp" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <Chronometer android:id="@+id/clock" style="@style/Note.Bold" android:textSize="54dp"
+                android:fontFeatureSettings="tnum" android:includeFontPadding="false"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/clock_paused" style="@style/Note.Bold" android:textSize="54dp"
+                android:fontFeatureSettings="tnum" android:includeFontPadding="false"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </FrameLayout>
+        <Button android:id="@+id/pause" style="@style/Note.Button" android:text="Pause"
+            android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="12dp" />
+    </LinearLayout>
+    <TextView android:id="@+id/next" style="@style/Note"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+    <LinearLayout android:id="@+id/total_row" android:layout_marginTop="2dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:id="@+id/round" style="@style/Note"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <Chronometer android:id="@+id/total" style="@style/Note" android:fontFeatureSettings="tnum"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/total_paused" style="@style/Note" android:fontFeatureSettings="tnum"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/paused_buttons" android:layout_marginTop="12dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/stop" style="@style/Note.Button" android:text="Stop"
+            android:background="@drawable/note_soft" android:textColor="@color/ink"
+            android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="8dp" />
+        <Button android:id="@+id/resume" style="@style/Note.Button" android:text="Resume"
+            android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+    </LinearLayout>
+</LinearLayout>
