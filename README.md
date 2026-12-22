@@ -60,7 +60,7 @@ Every set plays the same short tunes on a different material. Tap the gear to he
 | **Water** | Light, playful droplets | Something fun and unobtrusive |
 | **Steel** | A bright, punchy bell | Noisy gyms, outdoors, over music |
 
-Each interval has its own tune, the countdown builds up to it, and the finish gets a little flourish. The sounds are all original and made in code, so there are no audio files.
+There are four interval tunes, and the same one never plays twice in a row unless you only have one interval. The countdown builds up to each one, and the finish gets a little flourish. The sounds are all original and made in code, so there are no audio files.
 
 ## Install
 
