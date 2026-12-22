@@ -1,50 +1,80 @@
+<div align="center">
+
+<img src="docs/icon.svg" width="112" alt="">
+
 # Simple Intervals
 
-A simple interval timer for Android. No ads, no account, no internet access.
+**A clean, simple interval timer for Android.**<br>
+No ads. No account. No internet access.
 
-**[Download the latest version](https://github.com/jordyvang61/simple-intervals/releases/latest)** (Android 8 or newer)
+[![Latest version](https://img.shields.io/github/v/release/jordyvang61/simple-intervals?label=version&color=5BD66F&labelColor=1E2124)](https://github.com/jordyvang61/simple-intervals/releases/latest)
+![Android 8 or newer](https://img.shields.io/badge/Android-8%2B-6FB7FF?labelColor=1E2124)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-C9A2FF?labelColor=1E2124)](LICENSE)
 
-<p>
-  <img src="docs/setup.png" width="240" alt="Setup screen with two intervals, Skipping and Rest up">
-  <img src="docs/interval-1.png" width="240" alt="Green running screen counting down the first interval">
-  <img src="docs/interval-2.png" width="240" alt="Blue running screen counting down the second interval">
-</p>
+### [⬇ Download for Android](https://github.com/jordyvang61/simple-intervals/releases/latest)
 
-## What it does
+<br>
 
-- Chimes at the end of each interval, then moves on to the next and repeats.
-- Any number of intervals, each with its own length and name.
-- Stops after a time you set, or runs until you stop it.
-- Keeps going with the screen off or while you use other apps.
-- Fills the screen with a different colour for neighbouring intervals, so you can tell them apart at a glance.
-- Optional starting countdown, 3-2-1 beeps and vibration.
+<img src="docs/setup.png" width="30%" alt="Setup screen with two intervals: Skipping for 1:00 and Rest up for 0:30">&nbsp;&nbsp;
+<img src="docs/interval-1.png" width="30%" alt="Green screen counting down Skipping, with 0:48 left">&nbsp;&nbsp;
+<img src="docs/interval-2.png" width="30%" alt="Blue screen counting down Rest up, with 0:26 left">
 
-The notification shows the countdown and lets you pause, resume and stop:
+</div>
 
-<img src="docs/notification.png" width="405" alt="Green notification with the countdown and a Pause button">
+## How it works
+
+1. **Set your intervals**, such as 1 minute of skipping and 30 seconds of rest.
+2. **Choose when to stop**, or let it run until you stop it.
+3. **Press Start.** It chimes at every change and repeats.
+
+It works for workouts, stretching, studying or anything else you do in turns.
+
+## Features
+
+- **Any number of intervals**, each with its own name and length
+- **Big, colourful countdown** you can read from across the room
+- **Runs in the background**, even with the screen off
+- **Optional extras:** a starting countdown, 3-2-1 beeps and vibration
+
+You can also pause, resume and stop from the notification:
+
+<div align="center">
+<img src="docs/notification.png" width="420" alt="Green notification showing Skipping, 0:46 left, and a Pause button">
+</div>
 
 ## Install
 
-1. On your phone, download the `.apk` file from the [latest release](https://github.com/jordyvang61/simple-intervals/releases/latest).
-2. Open it. Android will ask you to allow installs from your browser or file manager.
-3. Allow it, then tap **Install**.
+1. On your phone, open the [latest release](https://github.com/jordyvang61/simple-intervals/releases/latest) and download the file ending in `.apk`.
+2. Open the file. If Android asks, allow installs from your browser or file manager.
+3. Tap **Install**.
 
-Android may warn you because the app doesn't come from the Play Store. Updates aren't automatic: download the new version and open it, and your settings are kept.
+> [!NOTE]
+> Android may show a warning because the app isn't from the Play Store.
+> Updates aren't automatic. To update, install the newer version over the old one. Your settings are kept.
 
 ## Privacy
 
-The app collects nothing. It doesn't ask Android for internet permission, so it can't send anything anywhere. The only permission it asks you for is notifications, and the timer works without it.
+The app collects nothing. It has no internet permission, so it can't send your data anywhere. The only permission it asks for is notifications, and the timer works without it.
 
-## Build it yourself
+## For developers
 
-You need Windows, PowerShell 7, JDK 17, and an Android SDK with platform 35 and build-tools 35.0.0. The app is plain Java with no libraries and no Gradle.
+<details>
+<summary><b>Build it yourself</b></summary>
+
+<br>
+
+The app is plain Java, with no libraries and no Gradle. You need Windows, PowerShell 7, JDK 17, and the Android SDK with platform 35 and build-tools 35.0.0.
 
 ```powershell
 ./build.ps1 -Jdk <path to JDK> -Sdk <path to Android SDK>
 ```
 
-The first build creates its own signing key, so your build can't be installed over the released one without uninstalling that first.
+The first build creates its own signing key. Android treats it as a different developer's app, so uninstall the released version before installing yours.
+
+</details>
+
+Found a bug or have an idea? [Open an issue](https://github.com/jordyvang61/simple-intervals/issues).
 
 ## Licence
 
-[MIT](LICENSE)
+Free to use, change and share under the [MIT licence](LICENSE).
