@@ -1,5 +1,7 @@
 package app.intervals;
 
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,6 +9,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.os.Build;
 import android.os.Handler;
@@ -22,11 +25,12 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
+import java.util.List;
 
 /** Runs the timer. A foreground service with a wake lock, so it keeps time with the screen off. */
 public class TimerService extends Service {
     private static final int LEAD_IN_MS = 5000, TEN_MINUTES = 600000;
-    private static final String CHANNEL = "timer", PAUSE = "pause", STOP = "stop";
+    private static final String CHANNEL = "timer", PAUSE = "pause", STOP = "stop", RESUME = "resume";
 
     /** The current session, read by the activity on the main thread. Null when there is none. */
     static TimerService current;
@@ -47,6 +51,41 @@ public class TimerService extends Service {
     private int lastWidths;       // see widths()
 
     static void start(Context c) { c.startForegroundService(new Intent(c, TimerService.class)); }
+
+    static void resume(Context c) {
+        c.startForegroundService(new Intent(c, TimerService.class).setAction(RESUME));
+    }
+
+    // ---- Picking up a session after Android has killed the app ----
+
+    private static SharedPreferences saved(Context c) { return c.getSharedPreferences("session", MODE_PRIVATE); }
+
+    /** The clock the session is measured against restarts with the phone, so each boot is told apart. */
+    private static int boot(Context c) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(),
+                android.provider.Settings.Global.BOOT_COUNT, 0);
+    }
+
+    static boolean canResume(Context c) {
+        SharedPreferences s = saved(c);
+        if (s.getInt("boot", -1) != boot(c)) return false;
+        if (Build.VERSION.SDK_INT >= 30) {     // someone who force-stopped the app wants the timer gone
+            List<ApplicationExitInfo> exits = c.getSystemService(ActivityManager.class)
+                    .getHistoricalProcessExitReasons(null, 0, 1);
+            if (!exits.isEmpty() && exits.get(0).getReason() == ApplicationExitInfo.REASON_USER_REQUESTED
+                    && exits.get(0).getTimestamp() > s.getLong("savedAt", 0)) return false;
+        }
+        long now = s.getBoolean("paused", false) ? s.getLong("pausedAt", 0)
+                : SystemClock.elapsedRealtime() - s.getLong("base", 0);
+        return now < 0 || !Settings.load(c).plan.at(now).done;
+    }
+
+    private void save() {
+        saved(this).edit().putInt("boot", boot(this)).putLong("savedAt", System.currentTimeMillis())
+                .putLong("base", base).putLong("pausedAt", pausedAt).putBoolean("paused", paused).apply();
+    }
+
+    private void forget() { saved(this).edit().clear().commit(); }
 
     /** Negative during the get-ready countdown. */
     long elapsed() { return paused ? pausedAt : SystemClock.elapsedRealtime() - base; }
@@ -71,23 +110,50 @@ public class TimerService extends Service {
             end();
         } else if (current == this && !finished) {
             startForeground(1, notification());    // a second Start must not reset a running session
+        } else if (intent != null) {
+            begin(RESUME.equals(action));
+        } else if (canResume(this)) {              // Android has restarted the service by itself
+            try {
+                begin(true);
+            } catch (IllegalStateException e) {    // not allowed from the background; opening the app will do it
+                Log.w("Intervals", "cannot resume yet", e);
+                handler.removeCallbacksAndMessages(null);
+                current = null;
+                wakeLock.release();
+                save();
+                stopSelf();
+            }
         } else {
-            begin();
+            stopSelf();
         }
-        return START_NOT_STICKY;
+        return current == this && !finished ? START_STICKY : START_NOT_STICKY;
     }
 
-    private void begin() {
+    private void begin(boolean resume) {
         handler.removeCallbacksAndMessages(null);
         settings = Settings.load(this);
         plan = settings.plan;
         paused = finished = false;
         lastChange = lastBeep = -1;
         base = SystemClock.elapsedRealtime() + (settings.leadIn ? LEAD_IN_MS : 0);
+        if (resume) {
+            SharedPreferences s = saved(this);
+            base = s.getLong("base", base);
+            pausedAt = s.getLong("pausedAt", 0);
+            paused = s.getBoolean("paused", false);
+            long now = elapsed();
+            Plan.Position p = plan.at(Math.max(0, now));
+            if (now >= 0 && !p.done) lastChange = p.round * plan.steps.size() + p.step;   // no chime half way
+            Log.i("Intervals", "resumed at " + now + " ms");
+        }
+        forget();            // so a session that crashes the app cannot do so again and again
         current = this;
-        wakeLock.acquire();
         startForeground(1, notification());
-        tick();
+        if (!paused) {
+            wakeLock.acquire();
+            tick();
+        }
+        if (!finished) save();
     }
 
     /** Runs on every whole second of the countdown. */
@@ -140,12 +206,14 @@ public class TimerService extends Service {
             handler.removeCallbacks(tick);
             wakeLock.release();
         }
+        save();
         buzz(80);        // so a stray touch in a pocket is noticed
         notifyState();
     }
 
     private void finish() {
         finished = true;
+        forget();
         Log.i("Intervals", "finished at " + elapsed() + " ms");
         notifyState();
         sounds.finish();
@@ -162,6 +230,7 @@ public class TimerService extends Service {
     /** Ends the session and returns the activity to the setup screen. */
     void end() {
         current = null;
+        forget();
         stopSelf();
         clearNotification(this);
     }

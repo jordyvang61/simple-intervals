@@ -19,6 +19,7 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -83,7 +84,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (TimerService.current == null) TimerService.clearNotification(this);    // an old "Finished"
+        if (TimerService.current == null) {
+            if (TimerService.canResume(this)) TimerService.resume(this);
+            else TimerService.clearNotification(this);    // an old "Finished"
+        }
         refresh();
     }
     @Override protected void onPause() { super.onPause(); handler.removeCallbacks(refresh); }
@@ -94,6 +98,9 @@ public class MainActivity extends Activity {
         else if (t != null) moveTaskToBack(true);     // keep running
         else super.onBackPressed();
     }
+
+    /** Without this, a Menu key opens an empty, invisible menu that swallows every other key. */
+    @Override public boolean onCreateOptionsMenu(Menu menu) { return false; }
 
     // ---- Setup screen ----
 
@@ -142,6 +149,7 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
+        scroll.setDefaultFocusHighlightEnabled(false);     // a keyboard would turn the whole list grey
         LinearLayout page = column();
         page.addView(scroll, new LinearLayout.LayoutParams(MATCH, 0, 1));
         setupSilent = silentWarning(COLORS[2]);
@@ -187,7 +195,9 @@ public class MainActivity extends Activity {
             TextView name = text(plan.name(i), 20, TEXT, false);
             name.setSingleLine();
             name.setEllipsize(TextUtils.TruncateAt.END);
-            row.addView(name, new LinearLayout.LayoutParams(0, WRAP, 1));
+            LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(0, WRAP, 1);
+            fill.rightMargin = dp(12);
+            row.addView(name, fill);
             row.addView(text(Plan.clock(s.seconds * 1000L), 28, TEXT, true));
             row.setOnClickListener(v -> editStep(index));
             stepList.addView(row, margins(MATCH, WRAP, 0, 0, 0, dp(8)));
@@ -379,7 +389,7 @@ public class MainActivity extends Activity {
                 set(runTotal, "");
             } else if (now < 0) {
                 root.setBackgroundColor(READY);
-                set(runName, "Get ready");
+                set(runName, t.paused ? "Paused" : "Get ready");
                 set(runClock, String.valueOf((-now + 999) / 1000));
                 set(runNext, "First: " + Plan.clock(t.plan.at(0).stepLeftMs) + " " + t.plan.name(0));
                 set(runTotal, "");
@@ -389,13 +399,13 @@ public class MainActivity extends Activity {
                 set(runClock, Plan.clock(p.stepLeftMs));
                 boolean last = p.totalLeftMs == p.stepLeftMs;
                 int count = t.plan.steps.size();
-                set(runNext, last ? "Last interval" : count == 1 ? ""
+                set(runNext, t.paused ? t.plan.name(p.step) : last ? "Last interval" : count == 1 ? ""
                         : "Next: " + Plan.clock(t.plan.nextMs(p)) + " " + t.plan.name((p.step + 1) % count));
                 set(runTotal, "Round " + (p.round + 1) + "  ·  " + (p.totalLeftMs < 0
                         ? Plan.clock(now / 1000 * 1000) + " so far" : Plan.clock(p.totalLeftMs) + " left"));
             }
         }
-        handler.postDelayed(refresh, 50);
+        handler.postDelayed(refresh, state == 3 ? 50 : 200);
     }
 
     private void showRun(boolean run) {
