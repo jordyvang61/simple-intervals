@@ -7,17 +7,17 @@
 **A clean, simple interval timer for Android.**<br>
 No ads. No account. No internet access.
 
-[![Latest version](https://img.shields.io/github/v/release/jordyvang61/simple-intervals?label=version&color=5BD66F&labelColor=1E2124)](https://github.com/jordyvang61/simple-intervals/releases/latest)
-![Android 8 or newer](https://img.shields.io/badge/Android-8%2B-6FB7FF?labelColor=1E2124)
-[![MIT licence](https://img.shields.io/badge/licence-MIT-C9A2FF?labelColor=1E2124)](LICENSE)
+[![Latest version](https://img.shields.io/github/v/release/jordyvang61/simple-intervals?label=version&style=flat-square&color=5BD66F&labelColor=30363D)](https://github.com/jordyvang61/simple-intervals/releases/latest)
+![Android 8 or newer](https://img.shields.io/badge/Android-8%2B-6FB7FF?style=flat-square&labelColor=30363D)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-C9A2FF?style=flat-square&labelColor=30363D)](LICENSE)
 
-### [⬇ Download for Android](https://github.com/jordyvang61/simple-intervals/releases/latest)
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-5BD66F?style=for-the-badge&logo=android&logoColor=0B0D0E)](https://github.com/jordyvang61/simple-intervals/releases/latest)
 
 <br>
 
-<img src="docs/setup.png" width="30%" alt="Setup screen with two intervals: Skipping for 1:00 and Rest up for 0:30">&nbsp;&nbsp;
-<img src="docs/interval-1.png" width="30%" alt="Green screen counting down Skipping, with 0:48 left">&nbsp;&nbsp;
-<img src="docs/interval-2.png" width="30%" alt="Blue screen counting down Rest up, with 0:26 left">
+<img src="docs/screen-setup.png" width="30%" alt="Setup screen with two intervals: Skipping for 1:00 and Rest up for 0:30">&nbsp;&nbsp;
+<img src="docs/screen-work.png" width="30%" alt="Green screen counting down Skipping, with 0:48 left">&nbsp;&nbsp;
+<img src="docs/screen-rest.png" width="30%" alt="Blue screen counting down Rest up, with 0:26 left">
 
 </div>
 
@@ -39,7 +39,7 @@ It works for workouts, stretching, studying or anything else you do in turns.
 You can also pause, resume and stop from the notification:
 
 <div align="center">
-<img src="docs/notification.png" width="420" alt="Green notification showing Skipping, 0:46 left, and a Pause button">
+<img src="docs/screen-notification.png" width="420" alt="Green notification showing Skipping, 0:46 left, and a Pause button">
 </div>
 
 ## Install
