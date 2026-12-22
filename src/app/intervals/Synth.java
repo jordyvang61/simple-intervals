@@ -9,7 +9,7 @@ import java.util.Arrays;
 final class Synth {
     static final int RATE = 44100;
     static final String[] SETS = {"Wood", "Glass", "Water", "Steel"};
-    static final int BEEP = 0, CHIME = 1, PAUSE = 5, RESUME = 6, FINISH = 7, COUNT = 8;   // CHIME is the first of 4
+    static final int BEEP = 0, CHIME = 1, PAUSE = 5, RESUME = 6, FINISH = 7, STOP = 8, COUNT = 9;   // CHIME is the first of 4
 
     // {ratio to the note, loudness, seconds to fade to about a third, where in its wave it starts}
     private static final double[][][] PARTIALS = {
@@ -30,7 +30,7 @@ final class Synth {
     private static final double C5 = 523.25 * UP, E5 = 659.25 * UP, G5 = 783.99 * UP, A5 = 880 * UP,
             C6 = 1046.5 * UP, E6 = 1318.5 * UP;
 
-    private static final double[] SECONDS = {.32, 1.3, 1.3, 1.3, 1.4, .45, .45, 3};
+    private static final double[] SECONDS = {.32, 1.3, 1.3, 1.3, 1.4, .45, .45, 3, .75};
     // {start, pitch, loudness, length}. The beeps sit on G, which pulls towards the C that follows.
     private static final double[][][] SCORE = {
         {{0, G5, .8, .45}},
@@ -42,13 +42,14 @@ final class Synth {
         {{0, E5, .30, .35}, {.09, A5, .34, .45}},
         {{0, G5, .7, .7}, {.14, C6, .75, .7}, {.28, E6, .7, .7},
             {.50, C5, .8, 2}, {.50, E5, .5, 2}, {.50, G5, .5, 2}, {.50, C6, .6, 1.8}},
+        {{0, G5, .30, .35}, {.09, E5, .30, .35}, {.18, C5, .36, .65}},
     };
     // Measured, so that sounds are balanced within a set. Glass and Water are softer and Steel is stronger on purpose.
     private static final double[][] LEVEL = {
-        {0.4615, 0.4363, 0.6606, 0.6432, 0.4765, 0.5838, 0.5001, 0.321},
-        {0.2416, 0.2561, 0.3841, 0.3736, 0.249, 0.2789, 0.245, 0.1555},
-        {0.4884, 0.4242, 0.6683, 0.5321, 0.5036, 0.674, 0.5771, 0.2849},
-        {0.4608, 0.4706, 0.5848, 0.5226, 0.4801, 0.574, 0.5151, 0.2868},
+        {0.4615, 0.4363, 0.6606, 0.6432, 0.4765, 0.5838, 0.5001, 0.321, 0.7368},
+        {0.2416, 0.2561, 0.3841, 0.3736, 0.249, 0.2789, 0.245, 0.1555, 0.3524},
+        {0.4884, 0.4242, 0.6683, 0.5321, 0.5036, 0.674, 0.5771, 0.2849, 0.8126},
+        {0.4608, 0.4706, 0.5848, 0.5226, 0.4801, 0.574, 0.5151, 0.2868, 0.6359},
     };
 
     static short[] render(int set, int sound) {

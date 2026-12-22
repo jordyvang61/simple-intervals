@@ -105,7 +105,7 @@ public class TimerService extends Service {
         if (button && plan != null && SystemClock.elapsedRealtime() - toggledAt < 600) {
             return START_NOT_STICKY;          // a double tap must not undo the first one
         } else if (PAUSE.equals(action)) {
-            if (plan != null) togglePause(); else stopSelf();
+            if (current == this) togglePause(); else stopSelf();
         } else if (STOP.equals(action)) {
             end();
         } else if (current == this && !finished) {
@@ -233,9 +233,18 @@ public class TimerService extends Service {
 
     /** Ends the session and returns the activity to the setup screen. */
     void end() {
+        boolean stopped = current == this && !finished;    // rather than tapping Done
         current = null;
         forget();
-        stopSelf();
+        if (stopped) {
+            handler.removeCallbacksAndMessages(null);
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            wakeLock.acquire(1500);
+            sounds.stop();
+            handler.postDelayed(this::stopSelf, 1200);     // let the sound play out; a new Start cancels this
+        } else {
+            stopSelf();
+        }
         clearNotification(this);
     }
 

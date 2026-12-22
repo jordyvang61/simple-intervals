@@ -50,10 +50,8 @@ final class Sounds {
     /** Each beep is a little louder than the one before. Ducks long enough to reach the next one. */
     void beep(int secondsLeft) { play(Synth.BEEP, 1.15f - .15f * secondsLeft, 1300); }
 
-    void pause() {
-        for (AudioTrack t : tracks) if (t != null) quiet(t);
-        play(Synth.PAUSE, 1, 600);
-    }
+    void pause() { hush(); play(Synth.PAUSE, 1, 600); }
+    void stop() { hush(); play(Synth.STOP, 1, 900); }
 
     void resume() { play(Synth.RESUME, 1, 600); }
     void finish() { play(Synth.FINISH, 1, 3000); }
@@ -81,11 +79,14 @@ final class Sounds {
         handler.postDelayed(unduck, duckMs);
     }
 
-    private static void quiet(AudioTrack t) {
-        try {
-            t.stop();
-        } catch (IllegalStateException e) {
-            Log.w("Intervals", "sound failed", e);
+    /** Ends whatever is still ringing. */
+    private void hush() {
+        for (AudioTrack t : tracks) {
+            try {
+                if (t != null) t.stop();
+            } catch (IllegalStateException e) {
+                Log.w("Intervals", "sound failed", e);
+            }
         }
     }
 
