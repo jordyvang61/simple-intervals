@@ -29,6 +29,7 @@ import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.ScrollView;
@@ -37,7 +38,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.util.List;
 
-/** Two screens: the setup, and the running timer. */
+/** Three screens: the setup, the settings behind its gear, and the running timer. */
 public class MainActivity extends Activity {
     private static final int BG = 0xFF111315, CARD = 0xFF1E2124, TEXT = 0xFFF3F3EF, MUTED = 0xFFA3A9AE;
     static final int INK = 0xFF0B0D0E, READY = 0xFFE4E4DD;
@@ -48,7 +49,10 @@ public class MainActivity extends Activity {
     private final Runnable refresh = this::refresh;
     private Settings settings;
     private FrameLayout root;
-    private View setup, running;
+    private View setup, options, running;
+    private boolean showingOptions;
+    private Button[] soundButtons;
+    private Sounds sample;
     private LinearLayout stepList;
     private TextView limitLabel, limitTime, summary;
     private TextView runName, runClock, runNext, runTotal, runSilent, setupSilent;
@@ -77,6 +81,9 @@ public class MainActivity extends Activity {
             return in;
         });
         root.addView(setup = buildSetup());
+        root.addView(options = buildOptions());
+        options.setVisibility(View.GONE);
+        Sounds.prepare(settings.sound);      // so Start never waits for them
         root.addView(running = buildRunning());
         setContentView(root);
         showSteps();
@@ -90,12 +97,17 @@ public class MainActivity extends Activity {
         }
         refresh();
     }
-    @Override protected void onPause() { super.onPause(); handler.removeCallbacks(refresh); }
+    @Override protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(refresh);
+        stopSample();
+    }
 
     @Override public void onBackPressed() {
         TimerService t = TimerService.current;
         if (t != null && t.finished) { t.end(); refresh(); }
         else if (t != null) moveTaskToBack(true);     // keep running
+        else if (showingOptions) showOptions(false);
         else super.onBackPressed();
     }
 
@@ -108,8 +120,14 @@ public class MainActivity extends Activity {
         LinearLayout list = column();
         list.setPadding(dp(16), dp(20), dp(16), dp(16));
         TextView title = text(getString(R.string.app_name), 30, TEXT, true);
-        title.setPadding(dp(4), 0, 0, dp(16));
-        list.addView(title);
+        title.setPadding(dp(4), 0, 0, 0);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(title, new LinearLayout.LayoutParams(0, WRAP, 1));
+        ImageButton gear = iconButton(R.drawable.ic_settings, "Settings", MUTED);
+        gear.setOnClickListener(v -> showOptions(true));
+        head.addView(gear, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        list.addView(head, margins(MATCH, WRAP, 0, 0, 0, dp(12)));
 
         stepList = column();
         list.addView(stepList);
@@ -140,12 +158,6 @@ public class MainActivity extends Activity {
         });
         list.addView(limit, margins(MATCH, WRAP, 0, 0, 0, dp(24)));
 
-        list.addView(toggle("5 second countdown to start", settings.leadIn, (b, c) -> { settings.leadIn = c; changed(); }));
-        list.addView(toggle("3-2-1 beeps before each chime", settings.beeps, (b, c) -> { settings.beeps = c; changed(); }));
-        list.addView(toggle("Vibrate", settings.vibrate, (b, c) -> { settings.vibrate = c; changed(); }));
-        Button reset = button("Reset to defaults", 0, MUTED);
-        reset.setOnClickListener(v -> confirmReset());
-        list.addView(reset, margins(MATCH, dp(52), 0, dp(12), 0, 0));
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
@@ -169,6 +181,98 @@ public class MainActivity extends Activity {
         showSteps();
     }
 
+    // ---- Settings screen: what you set once ----
+
+    private View buildOptions() {
+        LinearLayout list = column();
+        list.setPadding(dp(16), dp(20), dp(16), dp(16));
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageButton back = iconButton(R.drawable.ic_back, "Back", TEXT);
+        back.setOnClickListener(v -> showOptions(false));
+        LinearLayout.LayoutParams edge = new LinearLayout.LayoutParams(dp(48), dp(48));
+        edge.leftMargin = -dp(8);            // lines the arrow up with the cards
+        head.addView(back, edge);
+        TextView title = text("Settings", 30, TEXT, true);
+        title.setPadding(dp(4), 0, 0, 0);
+        head.addView(title);
+        list.addView(head, margins(MATCH, WRAP, 0, 0, 0, dp(12)));
+
+        list.addView(text("Sound", 15, MUTED, false), margins(WRAP, WRAP, dp(4), 0, 0, dp(8)));
+        soundButtons = new Button[Synth.SETS.length];
+        for (int i = 0; i < soundButtons.length; i += 2) {
+            LinearLayout row = new LinearLayout(this);
+            for (int k = i; k < i + 2; k++) {
+                final int set = k;
+                Button b = soundButtons[k] = button(Synth.SETS[k], CARD, TEXT);
+                b.setTextSize(20);
+                b.setOnClickListener(v -> pickSound(set));
+                LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, dp(68), 1);
+                if (k > i) half.leftMargin = dp(8);
+                row.addView(b, half);
+            }
+            list.addView(row, margins(MATCH, WRAP, 0, 0, 0, dp(8)));
+        }
+        markSound();
+
+        View first = toggle("5 second countdown to start", settings.leadIn, (b, c) -> { settings.leadIn = c; changed(); });
+        list.addView(first, margins(MATCH, WRAP, 0, dp(12), 0, 0));
+        list.addView(toggle("3-2-1 beeps before each chime", settings.beeps, (b, c) -> { settings.beeps = c; changed(); }));
+        list.addView(toggle("Vibrate", settings.vibrate, (b, c) -> { settings.vibrate = c; changed(); }));
+        Button reset = button("Reset to defaults", 0, MUTED);
+        reset.setOnClickListener(v -> confirmReset());
+        list.addView(reset, margins(MATCH, dp(52), 0, dp(20), 0, 0));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        scroll.setDefaultFocusHighlightEnabled(false);
+        return scroll;
+    }
+
+    private void showOptions(boolean show) {
+        showingOptions = show;
+        if (!show) stopSample();
+        if (showingRun != null && showingRun) return;
+        setup.setVisibility(show ? View.GONE : View.VISIBLE);
+        options.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void markSound() {
+        for (int i = 0; i < soundButtons.length; i++) {
+            boolean on = i == settings.sound;
+            soundButtons[i].setBackground(pressable(on ? COLORS[0] : CARD, 0x33FFFFFF));
+            soundButtons[i].setTextColor(on ? INK : TEXT);
+            soundButtons[i].setSelected(on);          // read out by TalkBack
+        }
+    }
+
+    /** Chooses a set and plays its first chime. Made in the background, as a new set takes a moment. */
+    private void pickSound(int set) {
+        settings.sound = set;
+        changed();
+        markSound();
+        if (sample != null && sample.set == set) {
+            sample.chime(0);
+            return;
+        }
+        new Thread(() -> {
+            Sounds made = new Sounds(this, handler, set);
+            handler.post(() -> {
+                if (!showingOptions || settings.sound != set || isDestroyed()) {   // moved on already
+                    made.release();
+                    return;
+                }
+                stopSample();
+                sample = made;
+                sample.chime(0);
+            });
+        }).start();
+    }
+
+    private void stopSample() {
+        if (sample != null) sample.release();
+        sample = null;
+    }
+
     private void confirmReset() {
         if (dialog != null && dialog.isShowing()) return;
         dialog = new AlertDialog.Builder(this).setTitle("Reset to defaults?")
@@ -176,9 +280,13 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Reset", (d, w) -> {
                     settings = Settings.reset(this);
-                    root.removeView(setup);
-                    root.addView(setup = buildSetup(), 0);     // rebuilt, so the switches follow
+                    root.removeView(setup);           // rebuilt, so the switches follow
+                    root.removeView(options);
+                    root.addView(setup = buildSetup(), 0);
+                    root.addView(options = buildOptions(), 1);
                     showSteps();
+                    showOptions(true);
+                    Sounds.prepare(settings.sound);
                 }).show();
     }
 
@@ -411,7 +519,9 @@ public class MainActivity extends Activity {
     private void showRun(boolean run) {
         if (showingRun != null && showingRun == run) return;
         showingRun = run;
-        setup.setVisibility(run ? View.GONE : View.VISIBLE);
+        if (run) showingOptions = false;
+        setup.setVisibility(run || showingOptions ? View.GONE : View.VISIBLE);
+        options.setVisibility(!run && showingOptions ? View.VISIBLE : View.GONE);
         running.setVisibility(run ? View.VISIBLE : View.GONE);
         if (!run) { root.setBackgroundColor(BG); keepOn(false); }
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(run);
@@ -488,6 +598,16 @@ public class MainActivity extends Activity {
         b.setTextColor(color);
         b.setStateListAnimator(null);
         b.setBackground(pressable(fill, color & 0x33FFFFFF));
+        return b;
+    }
+
+    private ImageButton iconButton(int icon, String label, int color) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(icon);
+        b.setImageTintList(ColorStateList.valueOf(color));
+        b.setContentDescription(label);
+        b.setStateListAnimator(null);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, shape(0xFFFFFFFF, 24)));
         return b;
     }
 

@@ -11,6 +11,7 @@ final class Settings {
     final Plan plan = new Plan();
     int savedLimit = 15 * 60;    // kept while "stop after" is off
     boolean leadIn, beeps, vibrate;
+    int sound;                   // which of Synth.SETS
 
     static Settings load(Context c) {
         Settings s = new Settings();
@@ -37,6 +38,7 @@ final class Settings {
         s.leadIn = p.getBoolean("leadIn", true);
         s.beeps = p.getBoolean("beeps", true);
         s.vibrate = p.getBoolean("vibrate", false);
+        s.sound = Math.max(0, Math.min(Synth.SETS.length - 1, p.getInt("sound", 0)));
         if (!p.contains("autoNames")) s.save(c);
         return s;
     }
@@ -58,7 +60,7 @@ final class Settings {
         }
         prefs(c).edit().putString("steps", a.toString()).putInt("limit", savedLimit)
                 .putBoolean("limitOn", plan.limitSeconds > 0).putBoolean("leadIn", leadIn)
-                .putBoolean("beeps", beeps).putBoolean("vibrate", vibrate)
+                .putBoolean("beeps", beeps).putBoolean("vibrate", vibrate).putInt("sound", sound)
                 .putBoolean("autoNames", true).apply();
     }
 

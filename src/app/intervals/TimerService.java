@@ -71,9 +71,10 @@ public class TimerService extends Service {
         if (s.getInt("boot", -1) != boot(c)) return false;
         if (Build.VERSION.SDK_INT >= 30) {     // someone who force-stopped the app wants the timer gone
             List<ApplicationExitInfo> exits = c.getSystemService(ActivityManager.class)
-                    .getHistoricalProcessExitReasons(null, 0, 1);
-            if (!exits.isEmpty() && exits.get(0).getReason() == ApplicationExitInfo.REASON_USER_REQUESTED
-                    && exits.get(0).getTimestamp() > s.getLong("savedAt", 0)) return false;
+                    .getHistoricalProcessExitReasons(null, s.getInt("pid", 0), 1);
+            if (!exits.isEmpty() && exits.get(0).getReason() == ApplicationExitInfo.REASON_USER_REQUESTED) {
+                return false;
+            }
         }
         long now = s.getBoolean("paused", false) ? s.getLong("pausedAt", 0)
                 : SystemClock.elapsedRealtime() - s.getLong("base", 0);
@@ -81,7 +82,7 @@ public class TimerService extends Service {
     }
 
     private void save() {
-        saved(this).edit().putInt("boot", boot(this)).putLong("savedAt", System.currentTimeMillis())
+        saved(this).edit().putInt("boot", boot(this)).putInt("pid", android.os.Process.myPid())
                 .putLong("base", base).putLong("pausedAt", pausedAt).putBoolean("paused", paused).apply();
     }
 
@@ -93,7 +94,6 @@ public class TimerService extends Service {
     @Override public void onCreate() {
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel(CHANNEL, "Running timer", NotificationManager.IMPORTANCE_LOW));
-        sounds = new Sounds(this, handler);
         wakeLock = getSystemService(PowerManager.class)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "intervals:timer");
         wakeLock.setReferenceCounted(false);
@@ -132,6 +132,8 @@ public class TimerService extends Service {
     private void begin(boolean resume) {
         handler.removeCallbacksAndMessages(null);
         settings = Settings.load(this);
+        if (sounds != null) sounds.release();
+        sounds = new Sounds(this, handler, settings.sound);
         plan = settings.plan;
         paused = finished = false;
         lastChange = lastBeep = -1;
@@ -186,7 +188,7 @@ public class TimerService extends Service {
         long second = (left + 999) / 1000;
         if (countdown && second <= 3 && second != lastBeep) {
             lastBeep = second;
-            sounds.beep();
+            sounds.beep((int) second);
         }
         long wait = left % 1000;
         handler.postDelayed(tick, wait == 0 ? 1000 : wait);
@@ -199,12 +201,14 @@ public class TimerService extends Service {
             base = SystemClock.elapsedRealtime() - pausedAt;
             paused = false;
             wakeLock.acquire();
+            sounds.resume();
             tick();
         } else {
             pausedAt = elapsed();
             paused = true;
             handler.removeCallbacks(tick);
-            wakeLock.release();
+            sounds.pause();
+            wakeLock.acquire(1500);      // lets the sound end, then releases itself
         }
         save();
         buzz(80);        // so a stray touch in a pocket is noticed
@@ -222,7 +226,7 @@ public class TimerService extends Service {
             stopForeground(STOP_FOREGROUND_DETACH);  // "Finished" stays until tapped or swiped away
             notifyState();
             stopSelf();
-        }, 2500);
+        }, 4700);
     }
 
     static void clearNotification(Context c) { c.getSystemService(NotificationManager.class).cancel(1); }
@@ -237,7 +241,7 @@ public class TimerService extends Service {
 
     @Override public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        sounds.release();
+        if (sounds != null) sounds.release();
         wakeLock.release();
         if (!finished && current == this) current = null;   // a finished session stays for the "Finished" screen
     }

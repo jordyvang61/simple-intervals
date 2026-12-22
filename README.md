@@ -15,9 +15,9 @@ No ads. No account. No internet access.
 
 <br>
 
-<img src="docs/screen-setup.png" width="30%" alt="Setup screen with two intervals: Skipping for 1:00 and Rest up for 0:30">&nbsp;&nbsp;
-<img src="docs/screen-work.png" width="30%" alt="Green screen counting down Skipping, with 0:48 left">&nbsp;&nbsp;
-<img src="docs/screen-rest.png" width="30%" alt="Blue screen counting down Rest up, with 0:26 left">
+<img src="docs/app-setup.png" width="30%" alt="Main screen with two intervals: Skipping for 1:00 and Rest up for 0:30">&nbsp;&nbsp;
+<img src="docs/app-running.png" width="30%" alt="Green screen counting down Skipping, with 0:48 left">&nbsp;&nbsp;
+<img src="docs/app-settings.png" width="30%" alt="Settings screen with four sounds: Wood, Glass, Water and Steel">
 
 </div>
 
@@ -39,6 +39,7 @@ It works for workouts, stretching, studying or anything else you do in turns.
 
 - **Any number of intervals**, each with its own name and length
 - **Big, colourful countdown** you can read from across the room
+- **Four sound sets**, so you always know what's next without looking
 - **Runs in the background**, even with the screen off
 - **Optional extras:** a starting countdown, 3-2-1 beeps and vibration
 
@@ -47,6 +48,19 @@ You can also pause, resume and stop from the notification:
 <div align="center">
 <img src="docs/screen-notification.png" width="420" alt="Green notification showing Skipping, 0:46 left, and a Pause button">
 </div>
+
+## Sounds
+
+Every set plays the same short tunes on a different material. Tap the gear to hear them and pick one.
+
+| Set | Sounds like | Good for |
+|---|---|---|
+| **Wood** | A warm marimba | Almost anything |
+| **Glass** | Soft, glowing bells | Stretching, yoga, quiet rooms |
+| **Water** | Light, playful droplets | Something fun and unobtrusive |
+| **Steel** | A bright, punchy bell | Noisy gyms, outdoors, over music |
+
+Each interval has its own tune, the countdown builds up to it, and the finish gets a little flourish. The sounds are all original and made in code, so there are no audio files.
 
 ## Install
 

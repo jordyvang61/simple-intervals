@@ -9,8 +9,9 @@ function Invoke-Tool { param($Exe, [string[]]$Arguments) & $Exe @Arguments; if (
 if (Test-Path build) { Remove-Item -Recurse -Force build }
 New-Item -ItemType Directory build\classes, build\test, build\gen, build\dex | Out-Null
 
-Invoke-Tool "$bin\javac.exe" @('-d', 'build\test', 'src\app\intervals\Plan.java', 'test\PlanTest.java')
+Invoke-Tool "$bin\javac.exe" @('-d', 'build\test', 'src\app\intervals\Plan.java', 'src\app\intervals\Synth.java', 'test\PlanTest.java', 'test\SynthTest.java')
 Invoke-Tool "$bin\java.exe" @('-cp', 'build\test', 'app.intervals.PlanTest')
+Invoke-Tool "$bin\java.exe" @('-cp', 'build\test', 'app.intervals.SynthTest')
 
 Invoke-Tool "$bt\aapt2.exe" @('compile', '--dir', 'res', '-o', 'build\res.zip')
 Invoke-Tool "$bt\aapt2.exe" @('link', '-o', 'build\raw.apk', '-I', $jar, '--manifest', 'AndroidManifest.xml', '--java', 'build\gen', 'build\res.zip')

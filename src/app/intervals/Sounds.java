@@ -9,49 +9,71 @@ import android.media.AudioTrack;
 import android.os.Handler;
 import android.util.Log;
 
-/** Chimes, generated in code. They use media volume and briefly lower other audio instead of stopping it. */
+/** Plays one set of sounds. They use media volume and briefly lower other audio instead of stopping it. */
 final class Sounds {
-    private static final int RATE = 44100;
-    // Each interval in a round has its own pitch, so you can tell them apart without looking.
-    private static final double[] PITCH = {880, 523.25, 698.46, 587.33};
+    private static final short[][][] CACHE = new short[Synth.SETS.length][][];
 
-    private final AudioTrack[] chimes = new AudioTrack[PITCH.length];
-    private final AudioTrack beep, finish;
+    final int set;
+    private final AudioTrack[] tracks = new AudioTrack[Synth.COUNT];
     private final AudioManager manager;
     private final AudioFocusRequest focus;
     private final Handler handler;
     private final Runnable unduck;
 
-    Sounds(Context c, Handler h) {
+    Sounds(Context c, Handler h, int set) {
+        this.set = set;
         handler = h;
-        for (int i = 0; i < PITCH.length; i++) chimes[i] = track(1.0, 0, PITCH[i]);
-        beep = track(0.12, 0, 1046.5);
-        finish = track(1.9, 0.22, 523.25, 659.25, 783.99, 1046.5);
+        short[][] pcm = pcm(set);
+        for (int i = 0; i < tracks.length; i++) tracks[i] = track(pcm[i]);
         manager = c.getSystemService(AudioManager.class);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
                 .setAudioAttributes(attributes()).build();
         unduck = () -> manager.abandonAudioFocusRequest(focus);
     }
 
-    void chime(int look) { play(chimes[look], 1200); }
-    void beep() { play(beep, 1300); }      // long enough to stay ducked until the next beep
-    void finish() { play(finish, 2100); }
+    /** Makes the sounds ahead of time in the background, so that Start never has to wait for them. */
+    static void prepare(int set) { new Thread(() -> pcm(set)).start(); }
+
+    private static short[][] pcm(int set) {
+        synchronized (CACHE) {
+            if (CACHE[set] == null) {
+                short[][] all = new short[Synth.COUNT][];
+                for (int i = 0; i < all.length; i++) all[i] = Synth.render(set, i);
+                CACHE[set] = all;
+            }
+            return CACHE[set];
+        }
+    }
+
+    void chime(int look) { play(Synth.CHIME + look, 1, 1200); }
+
+    /** Each beep is a little louder than the one before. Ducks long enough to reach the next one. */
+    void beep(int secondsLeft) { play(Synth.BEEP, 1.15f - .15f * secondsLeft, 1300); }
+
+    void pause() {
+        for (AudioTrack t : tracks) if (t != null) quiet(t);
+        play(Synth.PAUSE, 1, 600);
+    }
+
+    void resume() { play(Synth.RESUME, 1, 600); }
+    void finish() { play(Synth.FINISH, 1, 3000); }
 
     void release() {
+        handler.removeCallbacks(unduck);
         manager.abandonAudioFocusRequest(focus);
-        for (AudioTrack t : chimes) if (t != null) t.release();
-        if (beep != null) beep.release();
-        if (finish != null) finish.release();
+        for (AudioTrack t : tracks) if (t != null) t.release();
     }
 
     /** A sound problem must never end the session: timing, screen and vibration carry on. */
-    private void play(AudioTrack t, long duckMs) {
+    private void play(int sound, float volume, long duckMs) {
+        AudioTrack t = tracks[sound];
         if (t == null) return;
         handler.removeCallbacks(unduck);
         manager.requestAudioFocus(focus);
         try {
             t.stop();
             t.reloadStaticData();
+            t.setVolume(volume);
             t.play();
         } catch (IllegalStateException e) {
             Log.w("Intervals", "sound failed", e);
@@ -59,37 +81,27 @@ final class Sounds {
         handler.postDelayed(unduck, duckMs);
     }
 
+    private static void quiet(AudioTrack t) {
+        try {
+            t.stop();
+        } catch (IllegalStateException e) {
+            Log.w("Intervals", "sound failed", e);
+        }
+    }
+
     private static AudioAttributes attributes() {
         return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
     }
 
-    /** Bell-like notes, each starting `gap` seconds after the previous one. */
-    private static AudioTrack track(double seconds, double gap, double... notes) {
-        int n = (int) (seconds * RATE);
-        double[] mix = new double[n];
-        for (int k = 0; k < notes.length; k++) {
-            int from = (int) (k * gap * RATE);
-            double length = (n - from) / (double) RATE;
-            for (int i = from; i < n; i++) {
-                double t = (i - from) / (double) RATE;
-                double w = 2 * Math.PI * notes[k] * t;
-                double envelope = Math.min(1, t / 0.004) * Math.exp(-4.5 * t / length)
-                        * Math.min(1, (length - t) / 0.01);
-                mix[i] += envelope * (Math.sin(w) + 0.4 * Math.sin(2 * w) + 0.2 * Math.sin(3 * w));
-            }
-        }
-        double peak = 0;
-        for (double v : mix) peak = Math.max(peak, Math.abs(v));
-        short[] pcm = new short[n];
-        for (int i = 0; i < n; i++) pcm[i] = (short) (mix[i] / peak * 0.9 * Short.MAX_VALUE);
+    private static AudioTrack track(short[] pcm) {
         try {
             AudioTrack t = new AudioTrack.Builder().setAudioAttributes(attributes())
-                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE)
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(Synth.RATE)
                             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build();
-            t.write(pcm, 0, n);
+                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.length * 2).build();
+            t.write(pcm, 0, pcm.length);
             return t;
         } catch (RuntimeException e) {
             Log.w("Intervals", "sound unavailable", e);
