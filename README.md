@@ -21,6 +21,12 @@ No ads. No account. No internet access.
 
 </div>
 
+## Why I made this
+
+I wanted a simple timer for skipping rope: one minute on, one minute off, with a chime at each change. The apps I found were clunky, full of ads, or wanted me to pay or sign up.
+
+So I made my own. It does one job, it's free, and it stays out of your way.
+
 ## How it works
 
 1. **Set your intervals**, such as 1 minute of skipping and 30 seconds of rest.
