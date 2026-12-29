@@ -5,7 +5,7 @@
 # Simple Intervals
 
 **A clean, simple interval timer for Android.**<br>
-No ads. No account. No internet access.
+No ads. No accounts. No upsells.
 
 [![Latest version](https://img.shields.io/github/v/release/jordyvang61/simple-intervals?label=version&style=flat-square&color=5BD66F&labelColor=30363D)](https://github.com/jordyvang61/simple-intervals/releases/latest)
 ![Android 8 or newer](https://img.shields.io/badge/Android-8%2B-6FB7FF?style=flat-square&labelColor=30363D)
@@ -23,15 +23,15 @@ No ads. No account. No internet access.
 
 ## Why I made this
 
-I wanted a simple interval timer: one that moves through work and rest on its own and chimes at every change, so I never have to touch my phone mid-workout. Everything I tried was clunky, low quality, or full of ads, upsells and account sign-ups.
+I wanted to press Start, put my phone down and get on with my workout. All I needed was a timer that switched between work and rest and chimed at each change.
 
-So I made my own with Claude Opus 5.6. It's simple, modern, polished and completely free.
+Most of the timers I tried made that harder than it needed to be. So I made my own with Claude Opus 5.6.
 
 ## How it works
 
 1. **Set your intervals**, such as 1 minute of skipping and 30 seconds of rest.
 2. **Choose when to stop**, or let it run until you stop it.
-3. **Press Start.** It chimes at every change and repeats.
+3. **Tap Start.** The timer repeats your intervals and chimes at every change.
 
 It works for workouts, stretching, studying or anything else you do in turns.
 
@@ -41,9 +41,9 @@ It works for workouts, stretching, studying or anything else you do in turns.
 - **Big, colourful countdown** you can read from across the room
 - **Four sound sets**, so you always know what's next without looking
 - **Runs in the background**, even with the screen off
-- **Optional extras:** a starting countdown, 3-2-1 beeps and vibration
+- **Optional cues** include a starting countdown, 3-2-1 beeps and vibration
 
-You can also pause, resume and stop from the notification:
+You can also pause, resume and stop from the notification.
 
 <div align="center">
 <img src="docs/screen-notification.png" width="420" alt="Green notification showing Skipping, 0:46 left, and a Pause button">
@@ -74,7 +74,7 @@ There are four interval tunes, and the same one never plays twice in a row unles
 
 ## Privacy
 
-The app collects nothing. It has no internet permission, so it can't send your data anywhere. The only permission it asks for is notifications, and the timer works without it.
+Simple Intervals works offline and saves your intervals and settings on your phone. Notification permission is optional. The timer works without it.
 
 ## For developers
 
@@ -86,7 +86,7 @@ The app collects nothing. It has no internet permission, so it can't send your d
 The app is plain Java, with no libraries and no Gradle. You need Windows, PowerShell 7, JDK 17, and the Android SDK with platform 35 and build-tools 35.0.0.
 
 ```powershell
-./build.ps1 -Jdk <path to JDK> -Sdk <path to Android SDK>
+./build.ps1 -Jdk "C:\path\to\jdk-17" -Sdk "C:\path\to\android-sdk"
 ```
 
 The first build creates its own signing key. Android treats it as a different developer's app, so uninstall the released version before installing yours.
