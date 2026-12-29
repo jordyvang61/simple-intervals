@@ -23,9 +23,11 @@ No ads. No accounts. No upsells.
 
 ## Why I made this
 
-I wanted to press Start, put my phone down and get on with my workout. All I needed was a timer that switched between work and rest and chimed at each change.
+I wanted to set my work and rest times, press Start and put my phone down. I should be able to tell when to stop and when to go again just by listening.
 
-Most of the timers I tried made that harder than it needed to be. So I made my own with Claude Opus 5.6.
+Most of the timers I tried were either clunky to use or buried the basics under a pile of workout features I didn't need. I wanted something simple that still felt like someone had put some care into it.
+
+So I made my own with Claude Opus 5.6. I spent a lot of time getting the little things right, especially the chimes. When you hear them every thirty seconds, it matters how they sound.
 
 ## How it works
 
