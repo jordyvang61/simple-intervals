@@ -417,8 +417,35 @@ public class MainActivity extends Activity {
     // ---- Running screen ----
 
     private View buildRunning() {
-        LinearLayout page = column();
-        page.setPadding(dp(20), dp(24), dp(20), dp(16));
+        // Leave space for the clock even in landscape, split screen and large text.
+        LinearLayout page = new LinearLayout(this) {
+            private int lastHeight = -1;
+            @Override protected void onMeasure(int width, int height) {
+                int available = MeasureSpec.getSize(height);
+                if (lastHeight != available) {
+                    lastHeight = available;
+                    boolean shortScreen = available < dp(450);
+                    int side = dp(shortScreen ? 16 : 20);
+                    setPadding(side, dp(shortScreen ? 4 : 24), side, dp(shortScreen ? 8 : 16));
+                    runName.getLayoutParams().height = shortScreen ? dp(36) : sp(56);
+                    runName.setMaxLines(shortScreen ? 1 : 2);
+                    runName.setEllipsize(TextUtils.TruncateAt.END);
+                    runNext.getLayoutParams().height = shortScreen ? dp(26) : sp(34);
+                    LayoutParams total = (LayoutParams)runTotal.getLayoutParams();
+                    total.height = shortScreen ? dp(22) : sp(26);
+                    total.topMargin = dp(shortScreen ? 0 : 8);
+                    total.bottomMargin = dp(shortScreen ? 4 : 20);
+                    LayoutParams warning = (LayoutParams)runSilent.getLayoutParams();
+                    warning.height = shortScreen ? dp(24) : dp(44);
+                    warning.bottomMargin = dp(shortScreen ? 2 : 12);
+                    int actionHeight = dp(shortScreen ? 54 : 80);
+                    stopButton.getLayoutParams().height = actionHeight;
+                    mainButton.getLayoutParams().height = actionHeight;
+                }
+                super.onMeasure(width, height);
+            }
+        };
+        page.setOrientation(LinearLayout.VERTICAL);
         runName = text("", 40, INK, true);
         runClock = text("", 100, INK, true);
         runNext = text("", 22, INK, false);
@@ -432,12 +459,15 @@ public class MainActivity extends Activity {
         runName.setAutoSizeTextTypeUniformWithConfiguration(12, 40, 2, TypedValue.COMPLEX_UNIT_SP);
         runTotal.setAutoSizeTextTypeUniformWithConfiguration(10, 18, 1, TypedValue.COMPLEX_UNIT_SP);
         runNext.setEllipsize(TextUtils.TruncateAt.END);
-        runClock.setAutoSizeTextTypeUniformWithConfiguration(40, 260, 2, TypedValue.COMPLEX_UNIT_SP);
+        runNext.setAutoSizeTextTypeUniformWithConfiguration(10, 22, 1, TypedValue.COMPLEX_UNIT_SP);
+        runClock.setAutoSizeTextTypeUniformWithConfiguration(18, 260, 2, TypedValue.COMPLEX_UNIT_SP);
         page.addView(runName, new LinearLayout.LayoutParams(MATCH, sp(56)));
         page.addView(runClock, new LinearLayout.LayoutParams(MATCH, 0, 1));
         page.addView(runNext, new LinearLayout.LayoutParams(MATCH, WRAP));
         page.addView(runTotal, margins(MATCH, sp(26), 0, dp(8), 0, dp(20)));
         runSilent = silentWarning(INK);
+        runSilent.setMaxLines(2);
+        runSilent.setAutoSizeTextTypeUniformWithConfiguration(9, 16, 1, TypedValue.COMPLEX_UNIT_SP);
         page.addView(runSilent, margins(MATCH, WRAP, 0, 0, 0, dp(12)));
         LinearLayout buttons = new LinearLayout(this);
         stopButton = button("Stop", 0x26000000, INK);
@@ -533,7 +563,7 @@ public class MainActivity extends Activity {
     }
 
     private TextView silentWarning(int color) {
-        TextView t = text("Media volume is off, so you won't hear chimes", 16, color, true);
+        TextView t = text("Media volume is off. Chimes are muted.", 16, color, true);
         t.setGravity(Gravity.CENTER);
         t.setVisibility(View.GONE);
         return t;
@@ -576,7 +606,7 @@ public class MainActivity extends Activity {
         s.setTextColor(TEXT);
         s.setChecked(on);
         s.setMinHeight(dp(52));
-        s.setPadding(dp(16), 0, dp(16), 0);
+        s.setPadding(dp(16), dp(6), dp(16), dp(6));
         s.setOnCheckedChangeListener(change);
         return s;
     }

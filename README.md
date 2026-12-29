@@ -32,10 +32,10 @@ So I made my own with Claude Opus 5.6. I spent a lot of time getting the little 
 ## How it works
 
 1. **Set your intervals**, such as 1 minute of skipping and 30 seconds of rest.
-2. **Choose when to stop**, or let it run until you stop it.
+2. Set **Stop after** for a timed session, or switch it off to keep repeating.
 3. **Tap Start.** The timer repeats your intervals and chimes at every change.
 
-It works for workouts, stretching, studying or anything else you do in turns.
+Need a break? Tap **Pause**, then **Resume** to pick up where you left off or **Stop** to end the session.
 
 ## Features
 
@@ -91,11 +91,13 @@ The app is plain Java, with no libraries and no Gradle. You need Windows, PowerS
 ./build.ps1 -Jdk "C:\path\to\jdk-17" -Sdk "C:\path\to\android-sdk"
 ```
 
-The first build creates its own signing key. Android treats it as a different developer's app, so uninstall the released version before installing yours.
+You can also set `JAVA_HOME` and `ANDROID_HOME` and run `./build.ps1`. The script runs the timing and sound tests, builds `Intervals.apk` and verifies the signature. It creates a local test key on the first run. Keep that key private. A local build signed with your own key can't update the published APK.
 
 </details>
 
 Found a bug or have an idea? [Open an issue](https://github.com/jordyvang61/simple-intervals/issues).
+
+For a fasting timer with a guide to each stage, try [Simple Fasting](https://github.com/jordyvang61/simple-fasting).
 
 ## Licence
 
